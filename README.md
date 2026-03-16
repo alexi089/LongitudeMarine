@@ -9,36 +9,42 @@
 ```
 longitude-marine/
 ├── backend/                    # FastAPI REST API
-│   ├── main.py                # API server
-│   ├── setup_db.py            # Database setup script
-│   ├── longitude_marine.db    # SQLite database (1,937 parts)
+│   ├── main.py                # API server + customer endpoints
+│   ├── admin_routes.py        # Admin API (JWT protected)
+│   ├── setup_db.py            # Database setup & CSV import script
 │   └── requirements.txt       # Python dependencies
 │
 ├── frontend/                   # React application
 │   ├── src/
-│   │   ├── App.js            # Main React component
-│   │   ├── App.css           # Styles
-│   │   └── index.js          # Entry point
+│   │   ├── App.js            # Main routing & customer catalog
+│   │   ├── admin/            # Admin dashboard components
+│   │   └── ...               # Cart, Checkout, OrderConfirmation
 │   ├── public/               # Static assets
 │   └── package.json          # Node dependencies
 │
 ├── database/                   # Database schema
-│   └── schema.sql            # PostgreSQL/SQLite schema
+│   └── schema.sql            # PostgreSQL schema
 │
 ├── analysis/                   # Competitive analysis
-│   └── competitor-analysis.md # Market research
-│
-├── shopify-deployment/         # Shopify integration files
-│   └── ...                    # Button configs, deployment guides
+│   └── competitor-analysis.md
 │
 └── archive/                    # Old docs & references
-    ├── docs/                  # Planning documents
-    └── reference/             # Dawn theme reference
 ```
 
 ---
 
 ## 🚀 Running the Application
+
+### **Prerequisites**
+- PostgreSQL running locally (`brew services start postgresql@16`)
+- Database created: `createdb longitude_marine`
+
+### **First-time setup**
+```bash
+cd backend
+pip3 install -r requirements.txt
+python3 setup_db.py  # Creates tables and imports CSV inventory
+```
 
 ### **Backend (Port 8000)**
 ```bash
@@ -53,69 +59,60 @@ npm start
 ```
 
 **Access:**
-- Frontend: http://localhost:3000
-- Backend API: http://localhost:8000
+- Store: http://localhost:3000
+- Admin: http://localhost:3000/admin
 - API Docs: http://localhost:8000/docs
 
 ---
 
 ## ✅ Current Features
 
-### **Frontend (React)**
-- ✅ Live search (instant filtering)
+### **Customer Frontend (React)**
+- ✅ Live search with instant filtering
 - ✅ Brand filtering (Yanmar, Westerbeke, Kohler, etc.)
-- ✅ Real-time stock indicators (In Stock/Low Stock/Out of Stock)
-- ✅ Mobile responsive design
-- ✅ Contact buttons with phone integration
-- ✅ Modern, clean UI
+- ✅ Real-time stock indicators
+- ✅ Shopping cart with stock validation
+- ✅ Stripe checkout (test mode)
+- ✅ Order confirmation page
+- ✅ Mobile responsive
+
+### **Admin Dashboard**
+- ✅ Password-protected login (JWT, 24hr sessions)
+- ✅ Full inventory table (all 1,900+ parts including inactive)
+- ✅ Search and brand filter
+- ✅ Edit any part (price, cost, quantity, description, etc.)
+- ✅ Add new parts
+- ✅ Activate/deactivate parts
+- ✅ Paginated (25 per page)
 
 ### **Backend (FastAPI)**
-- ✅ REST API with pagination
-- ✅ Search endpoint (`/api/parts/search`)
-- ✅ Brand filtering (`/api/brands`)
-- ✅ Stats endpoint (`/api/stats`)
-- ✅ CORS enabled for frontend
-- ✅ Fast SQL queries
+- ✅ Customer API: search, filter, paginate, stats
+- ✅ Admin API: full CRUD, JWT auth
+- ✅ Stripe payment intent creation with stock validation
+- ✅ CORS configured
 
-### **Database (SQLite)**
-- ✅ 1,937 parts loaded from CSV
-- ✅ 1,152 in stock
+### **Database (PostgreSQL)**
+- ✅ 1,900+ parts
 - ✅ 9 brands
-- ✅ Proper schema with relationships
+- ✅ Schema: parts, brands, categories, part_images
 
 ---
 
-## 🎯 Current Status
+## 🔐 Environment Variables
 
-**Phase:** Working MVP - Full-stack prototype complete
+Create `backend/.env`:
+```
+DATABASE_URL=postgresql://localhost/longitude_marine
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_PUBLISHABLE_KEY=pk_test_...
+ADMIN_PASSWORD=your_admin_password
+JWT_SECRET=your_jwt_secret
+```
 
-**What Works:**
-- Search, filter, and browse 1,900+ parts
-- See real-time stock availability
-- Contact for any part
-- Fast, responsive experience
-
-**What's Next:** See competitive analysis for roadmap
-
----
-
-## 📊 Tech Stack
-
-### **Frontend**
-- React 18 (Create React App)
-- Vanilla CSS (no framework overhead)
-- Fetch API for backend calls
-
-### **Backend**
-- Python 3.9+
-- FastAPI (async REST framework)
-- SQLite (development) → PostgreSQL (production)
-- Uvicorn (ASGI server)
-
-### **Development**
-- Hot reload on both frontend & backend
-- Simple setup, no Docker required (for now)
-- Easy to iterate and test
+Create `frontend/.env`:
+```
+REACT_APP_API_URL=http://localhost:8000
+```
 
 ---
 
@@ -123,13 +120,7 @@ npm start
 
 **Inventory CSV:** `~/Desktop/Longitude Marine/LONGITUDE MARINE INC_Product_Service List.csv`
 
-**Contains:**
-- 2,000+ marine diesel parts
-- SKUs, descriptions, prices
-- Quantity on hand
-- Brand information
-
-**To Reload Database:**
+**To reload database from CSV:**
 ```bash
 cd backend
 python3 setup_db.py
@@ -137,54 +128,45 @@ python3 setup_db.py
 
 ---
 
+## 📊 Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React 18 (Create React App), Vanilla CSS |
+| Backend | Python 3.9+, FastAPI, Uvicorn |
+| Database | PostgreSQL 16 |
+| Auth | JWT (PyJWT, HS256, 24hr expiry) |
+| Payments | Stripe (Payment Intents) |
+
+---
+
+## 🚀 Deployment
+
+- **Frontend** → Vercel or Netlify (`npm run build`)
+- **Backend** → Railway or Render
+- **Database** → Railway PostgreSQL or AWS RDS
+- **Subdomains** → `store.longitudemarine.com` / `api.longitudemarine.com`
+- Switch `STRIPE_SECRET_KEY` to production key before launch
+
+---
+
 ## 📞 Client Info
 
-**Company:** Longitude Marine Inc.  
-**Location:** Saint Clair Shores, MI  
-**Phone:** (586) 601-8677  
+**Company:** Longitude Marine Inc.
+**Location:** Saint Clair Shores, MI
+**Phone:** (586) 601-8677
 **Email:** info@longitudemarine.com
-
-**Specialties:**
-- Marine diesel parts (Yanmar, Westerbeke, Kohler, Volvo Penta, Cummins/Onan, Racor)
-- Service & repair
-- Local expertise with online convenience
-
----
-
-## 🔍 Competitive Analysis
-
-See `analysis/competitor-analysis.md` for full breakdown.
-
-**Key Findings:**
-- ✅ We have better search & UX than competitors
-- ✅ We show stock status (competitors don't!)
-- ✅ Faster & cleaner than competition
-- ❌ Missing: Shopping cart, images, checkout (next priorities)
-
----
-
-## 🛠️ Development Notes
-
-### **Adding New Features**
-- Backend: Add endpoints in `backend/main.py`
-- Frontend: Add components in `frontend/src/`
-- Database: Modify schema in `database/schema.sql`
-
-### **Deployment Prep**
-- Backend: Deploy to Railway, Render, or AWS
-- Database: Migrate to PostgreSQL
-- Frontend: Build with `npm run build` → serve via CDN or Vercel
+**Website:** longitudemarine.com
 
 ---
 
 ## 📅 Timeline
 
 - **Started:** March 15, 2026
-- **MVP Completed:** March 15, 2026 (~1 hour)
+- **MVP:** March 15, 2026
+- **PostgreSQL + Admin Dashboard:** March 16, 2026
 - **Engineers:** Carmack 🚀 + Alex
 
 ---
 
 **Built with precision. Ready to scale.** 🚢
-
-*"Move fast, build quality, iterate intelligently."*
