@@ -7,8 +7,9 @@ Protected endpoints for inventory management
 import jwt
 import os
 import time
+import psycopg2
 from fastapi import APIRouter, Depends, HTTPException, Header, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, validator
 from typing import Optional, List
 
 # ============================================
@@ -64,6 +65,12 @@ class PartCreate(BaseModel):
     min_quantity: int = 0
     is_active: bool = True
 
+    @validator('price')
+    def price_must_be_positive(cls, v):
+        if v < 0:
+            raise ValueError('Price must be >= 0')
+        return v
+
 
 class PartUpdate(BaseModel):
     sku: Optional[str] = None
@@ -75,6 +82,12 @@ class PartUpdate(BaseModel):
     quantity: Optional[int] = None
     min_quantity: Optional[int] = None
     is_active: Optional[bool] = None
+
+    @validator('price')
+    def price_must_be_positive(cls, v):
+        if v is not None and v < 0:
+            raise ValueError('Price must be >= 0')
+        return v
 
 
 # ============================================
@@ -248,15 +261,21 @@ def admin_update_part(part_id: int, part: PartUpdate, _=Depends(require_admin)):
 
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute(
-        f"UPDATE parts SET {', '.join(set_clauses)} WHERE id = %s",
-        params
-    )
-    if cursor.rowcount == 0:
+    try:
+        cursor.execute(
+            f"UPDATE parts SET {', '.join(set_clauses)} WHERE id = %s",
+            params
+        )
+        if cursor.rowcount == 0:
+            conn.close()
+            raise HTTPException(status_code=404, detail="Part not found")
+        conn.commit()
+    except psycopg2.errors.UniqueViolation:
+        conn.rollback()
         conn.close()
-        raise HTTPException(status_code=404, detail="Part not found")
-    conn.commit()
-    conn.close()
+        raise HTTPException(status_code=409, detail="SKU already exists on another part")
+    finally:
+        conn.close()
     return {"id": part_id, "message": "Part updated"}
 
 
@@ -278,6 +297,124 @@ def admin_toggle_part(part_id: int, _=Depends(require_admin)):
     conn.commit()
     conn.close()
     return {"id": part_id, "is_active": bool(row["is_active"])}
+
+
+# ============================================
+# ORDERS ENDPOINTS (auth required)
+# ============================================
+
+class OrderStatusUpdate(BaseModel):
+    status: str
+
+
+@router.get("/orders")
+def admin_get_orders(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(25, ge=1, le=100),
+    status: Optional[str] = None,
+    _=Depends(require_admin)
+):
+    """List all orders with pagination"""
+    from main import get_db
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    where_clauses = []
+    params = []
+    if status:
+        where_clauses.append("status = %s")
+        params.append(status)
+
+    where_sql = ("WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
+
+    cursor.execute(f"SELECT COUNT(*) as count FROM orders {where_sql}", params)
+    total = cursor.fetchone()["count"]
+
+    offset = (page - 1) * page_size
+    cursor.execute(f"""
+        SELECT id, stripe_payment_intent_id, customer_email, customer_name,
+               amount_cents, status, created_at
+        FROM orders {where_sql}
+        ORDER BY created_at DESC
+        LIMIT %s OFFSET %s
+    """, params + [page_size, offset])
+
+    orders = []
+    for row in cursor.fetchall():
+        orders.append({
+            "id": row["id"],
+            "stripe_payment_intent_id": row["stripe_payment_intent_id"],
+            "customer_email": row["customer_email"],
+            "customer_name": row["customer_name"],
+            "amount": row["amount_cents"] / 100,
+            "status": row["status"],
+            "created_at": row["created_at"].isoformat()
+        })
+
+    conn.close()
+    return {"orders": orders, "total": total, "page": page, "page_size": page_size}
+
+
+@router.get("/orders/{order_id}")
+def admin_get_order(order_id: int, _=Depends(require_admin)):
+    """Get single order with line items"""
+    from main import get_db
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM orders WHERE id = %s", (order_id,))
+    order = cursor.fetchone()
+    if not order:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    cursor.execute("SELECT * FROM order_items WHERE order_id = %s", (order_id,))
+    items = cursor.fetchall()
+    conn.close()
+
+    return {
+        "id": order["id"],
+        "stripe_payment_intent_id": order["stripe_payment_intent_id"],
+        "customer_email": order["customer_email"],
+        "customer_name": order["customer_name"],
+        "amount": order["amount_cents"] / 100,
+        "status": order["status"],
+        "created_at": order["created_at"].isoformat(),
+        "items": [
+            {
+                "part_sku": i["part_sku"],
+                "description": i["description"],
+                "quantity": i["quantity"],
+                "unit_price": i["unit_price_cents"] / 100
+            }
+            for i in items
+        ]
+    }
+
+
+@router.patch("/orders/{order_id}/status")
+def admin_update_order_status(order_id: int, body: OrderStatusUpdate, _=Depends(require_admin)):
+    """Update order status"""
+    from main import get_db
+
+    valid_statuses = ['paid', 'shipped', 'completed', 'cancelled']
+    if body.status not in valid_statuses:
+        raise HTTPException(status_code=400, detail=f"Status must be one of: {valid_statuses}")
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(
+        "UPDATE orders SET status = %s, updated_at = CURRENT_TIMESTAMP WHERE id = %s",
+        (body.status, order_id)
+    )
+    if cursor.rowcount == 0:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Order not found")
+    conn.commit()
+    conn.close()
+    return {"id": order_id, "status": body.status}
 
 
 # ============================================

@@ -1,13 +1,56 @@
-body {
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap');
+
+*, *::before, *::after {
+  box-sizing: border-box;
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  padding: 0;
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+:root {
+  --navy:        #0d1f3c;
+  --navy-mid:    #162e50;
+  --navy-light:  #1e4070;
+  --ocean:       #1a5ca0;
+  --steel:       #4a72a8;
+  --amber:       #c8922a;
+  --amber-light: #e0aa42;
+  --white:       #ffffff;
+  --off-white:   #f0f4f9;
+  --mist:        #dde5f0;
+  --text:        #0f1e30;
+  --text-muted:  #5a6e88;
+  --text-faint:  #8ea3bc;
+
+  --success-bg:   #daf0e8;
+  --success-text: #0d4f2e;
+  --warning-bg:   #fef3cc;
+  --warning-text: #7a5a00;
+  --danger-bg:    #fce8e8;
+  --danger-text:  #7a1515;
+
+  --radius:    8px;
+  --radius-lg: 14px;
+  --shadow:    0 2px 12px rgba(13,31,60,0.07);
+  --shadow-md: 0 4px 20px rgba(13,31,60,0.11);
+  --shadow-lg: 0 8px 32px rgba(13,31,60,0.16);
+  --transition: 0.18s ease;
+
+  --font-display: 'Barlow Condensed', sans-serif;
+  --font-body:    'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono:    'SF Mono', 'Cascadia Code', 'Fira Code', ui-monospace, monospace;
 }
+
+body {
+  font-family: var(--font-body);
+  background: var(--off-white);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+}
+
+a { color: inherit; text-decoration: none; }
+
+button { font-family: inherit; }
+
+input, select, textarea { font-family: inherit; }

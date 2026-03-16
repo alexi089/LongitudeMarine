@@ -4,7 +4,7 @@ Longitude Marine Parts API
 FastAPI backend for parts catalog
 """
 
-from fastapi import FastAPI, Query, HTTPException
+from fastapi import FastAPI, Query, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional
@@ -12,7 +12,11 @@ import psycopg2
 import psycopg2.extras
 import stripe
 import os
+import json
+import logging
 from dotenv import load_dotenv
+
+logger = logging.getLogger("longitude_marine")
 
 # Load environment variables
 load_dotenv()
@@ -37,7 +41,7 @@ app.include_router(admin_router)
 # CORS middleware (allow React frontend)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, specify your frontend URL
+    allow_origins=[os.getenv("FRONTEND_URL", "http://localhost:3000")],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -96,6 +100,10 @@ def get_db():
 # ============================================
 # API ENDPOINTS
 # ============================================
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
 
 @app.get("/")
 def root():
@@ -364,11 +372,13 @@ async def create_payment_intent(checkout_request: CheckoutRequest):
         intent = stripe.PaymentIntent.create(
             amount=amount_cents,
             currency="usd",
+            receipt_email=checkout_request.customer_email or None,
             metadata={
                 "customer_email": checkout_request.customer_email,
                 "customer_name": checkout_request.customer_name or "N/A",
-                "items": str([{
+                "items": json.dumps([{
                     "part": item.part_number,
+                    "desc": item.description,
                     "qty": item.quantity,
                     "price": item.price
                 } for item in checkout_request.items])
@@ -384,12 +394,92 @@ async def create_payment_intent(checkout_request: CheckoutRequest):
         raise HTTPException(status_code=400, detail=str(e))
 
 @app.post("/api/webhook")
-async def stripe_webhook(request: dict):
-    """Handle Stripe webhooks (payment confirmation, etc.)"""
-    # TODO: Implement webhook signature verification
-    # TODO: Update inventory on successful payment
-    # TODO: Send order confirmation email
+async def stripe_webhook(request: Request):
+    """Handle Stripe webhooks — signature verified, creates order, deducts inventory"""
+    payload = await request.body()
+    sig_header = request.headers.get("stripe-signature")
+    webhook_secret = os.getenv("STRIPE_WEBHOOK_SECRET")
+
+    if not webhook_secret:
+        logger.error("STRIPE_WEBHOOK_SECRET not configured")
+        raise HTTPException(status_code=500, detail="Webhook not configured")
+
+    try:
+        event = stripe.Webhook.construct_event(payload, sig_header, webhook_secret)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid payload")
+    except stripe.error.SignatureVerificationError:
+        raise HTTPException(status_code=400, detail="Invalid signature")
+
+    if event["type"] == "payment_intent.succeeded":
+        pi = event["data"]["object"]
+        pi_id = pi["id"]
+        amount_cents = pi["amount"]
+        metadata = pi.get("metadata", {})
+        customer_email = metadata.get("customer_email", "")
+        customer_name = metadata.get("customer_name", "")
+
+        try:
+            items = json.loads(metadata.get("items", "[]"))
+        except Exception:
+            items = []
+            logger.error(f"Failed to parse items metadata for PI {pi_id}")
+
+        conn = get_db()
+        cursor = conn.cursor()
+        try:
+            cursor.execute("""
+                INSERT INTO orders (stripe_payment_intent_id, customer_email, customer_name, amount_cents, status)
+                VALUES (%s, %s, %s, %s, 'paid')
+                RETURNING id
+            """, (pi_id, customer_email, customer_name, amount_cents))
+            order_id = cursor.fetchone()["id"]
+
+            for item in items:
+                sku = item.get("part", "")
+                desc = item.get("desc", sku)
+                qty = int(item.get("qty", 0))
+                price_cents = int(float(item.get("price", 0)) * 100)
+                cursor.execute("""
+                    INSERT INTO order_items (order_id, part_sku, description, quantity, unit_price_cents)
+                    VALUES (%s, %s, %s, %s, %s)
+                """, (order_id, sku, desc, qty, price_cents))
+                cursor.execute("""
+                    UPDATE parts SET quantity = GREATEST(quantity - %s, 0),
+                                     updated_at = CURRENT_TIMESTAMP
+                    WHERE sku = %s
+                """, (qty, sku))
+
+            conn.commit()
+            logger.info(f"Order {order_id} created for PI {pi_id}")
+
+        except psycopg2.errors.UniqueViolation:
+            conn.rollback()
+            logger.info(f"Duplicate webhook for PI {pi_id}, ignoring")
+        except Exception as e:
+            conn.rollback()
+            logger.error(f"Webhook error: {e}")
+            raise HTTPException(status_code=500, detail="Internal error")
+        finally:
+            conn.close()
+
     return {"received": True}
+
+
+@app.get("/api/order-status/{payment_intent_id}")
+def get_order_status(payment_intent_id: str):
+    """Check if an order exists for a given Stripe Payment Intent ID"""
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(
+        "SELECT id, status, created_at FROM orders WHERE stripe_payment_intent_id = %s",
+        (payment_intent_id,)
+    )
+    row = cursor.fetchone()
+    conn.close()
+    if not row:
+        return {"found": False}
+    return {"found": True, "order_id": row["id"], "status": row["status"]}
 
 if __name__ == "__main__":
     import uvicorn

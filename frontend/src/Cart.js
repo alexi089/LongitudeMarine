@@ -44,11 +44,12 @@ function Cart() {
         {cart.map((item) => (
           <div key={item.part_number} className="cart-item">
             <div className="cart-item-info">
-              <img 
-                src={item.image_url || 'https://via.placeholder.com/100x100?text=No+Image'} 
-                alt={item.description}
-                className="cart-item-image"
-              />
+              <div className="cart-item-image-wrap">
+                {item.image_url
+                  ? <img src={item.image_url} alt={item.description} />
+                  : <span className="cart-item-placeholder">⚙</span>
+                }
+              </div>
               <div className="cart-item-details">
                 <h3>{item.description}</h3>
                 <p className="part-number">Part #: {item.part_number}</p>

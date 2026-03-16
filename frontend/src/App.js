@@ -6,12 +6,23 @@ import AdminRoute from './admin/AdminRoute';
 import AdminLayout from './admin/AdminLayout';
 import AdminLogin from './admin/AdminLogin';
 import AdminInventory from './admin/AdminInventory';
+import AdminOrders from './admin/AdminOrders';
 import Cart from './Cart';
 import Checkout from './Checkout';
 import OrderConfirmation from './OrderConfirmation';
 import './App.css';
 
-const API_URL = 'http://localhost:8000';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
+
+function ToastContainer({ toasts }) {
+  return (
+    <div className="toast-container">
+      {toasts.map(t => (
+        <div key={t.id} className="toast">{t.msg}</div>
+      ))}
+    </div>
+  );
+}
 
 function PartsListing() {
   const [parts, setParts] = useState([]);
@@ -20,6 +31,7 @@ function PartsListing() {
   const [search, setSearch] = useState('');
   const [activeBrand, setActiveBrand] = useState(null);
   const [stats, setStats] = useState(null);
+  const [toasts, setToasts] = useState([]);
   const { addToCart } = useCart();
 
   // Fetch brands
@@ -41,20 +53,20 @@ function PartsListing() {
   // Fetch parts
   useEffect(() => {
     setLoading(true);
-    
+
     let url = `${API_URL}/api/parts?page_size=100`;
-    
+
     if (activeBrand) {
       url += `&brand_id=${activeBrand}`;
     }
-    
+
     if (search) {
       url = `${API_URL}/api/parts/search?q=${encodeURIComponent(search)}&page_size=100`;
       if (activeBrand) {
         url += `&brand_id=${activeBrand}`;
       }
     }
-    
+
     fetch(url)
       .then(res => res.json())
       .then(data => {
@@ -67,10 +79,16 @@ function PartsListing() {
       });
   }, [search, activeBrand]);
 
+  const showToast = (msg) => {
+    const id = Date.now();
+    setToasts(prev => [...prev, { id, msg }]);
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 2500);
+  };
+
   const getStockStatus = (qty) => {
     if (qty === 0) return { className: 'out-of-stock', text: 'Out of Stock' };
-    if (qty <= 3) return { className: 'low-stock', text: `Low (${qty})` };
-    return { className: 'in-stock', text: `In Stock (${qty})` };
+    if (qty <= 3) return { className: 'low-stock', text: `Low Stock` };
+    return { className: 'in-stock', text: 'In Stock' };
   };
 
   const handleAddToCart = (part) => {
@@ -79,27 +97,25 @@ function PartsListing() {
       description: part.description,
       manufacturer: part.brand_name,
       price: part.price,
-      stock: part.quantity, // Include stock level
-      image_url: null // Can add later
+      stock: part.quantity,
+      image_url: null
     });
-    // Show a quick confirmation
-    alert(`Added "${part.description}" to cart!`);
+    showToast(`Added to cart — ${part.description}`);
   };
 
   return (
     <div className="container">
       <div className="page-header">
-        <h2 className="page-title">Marine Parts Catalog</h2>
+        <h2 className="page-title">Parts Catalog</h2>
         {stats && (
           <p className="page-subtitle">
-            {stats.total_parts} parts | {stats.in_stock} in stock | {stats.brands} brands
+            {stats.total_parts.toLocaleString()} parts &middot; {stats.in_stock.toLocaleString()} in stock &middot; {stats.brands} brands
           </p>
         )}
       </div>
 
       {/* Controls */}
       <div className="controls">
-        {/* Search */}
         <div className="search-box">
           <input
             type="text"
@@ -108,10 +124,9 @@ function PartsListing() {
             onChange={(e) => setSearch(e.target.value)}
             autoComplete="off"
           />
-          <span className="search-icon">🔍</span>
+          <span className="search-icon">⌕</span>
         </div>
 
-        {/* Brand Filters */}
         <div className="filters">
           <button
             className={`filter-btn ${!activeBrand ? 'active' : ''}`}
@@ -130,10 +145,7 @@ function PartsListing() {
           ))}
         </div>
 
-        {/* Results Count */}
-        <div className="stats">
-          <span>{parts.length} parts found</span>
-        </div>
+        <div className="stats">{parts.length} results</div>
       </div>
 
       {/* Parts Grid */}
@@ -156,11 +168,9 @@ function PartsListing() {
                     {stock.text}
                   </span>
                 </div>
-                <div className="part-sku">
-                  SKU: {part.sku || 'N/A'} | {part.brand_name}
-                </div>
-                <div className="part-description">
-                  {part.brand_name} Marine Part
+                <div className="part-meta">
+                  {part.sku && <span className="part-sku">{part.sku}</span>}
+                  <span className="part-brand">{part.brand_name}</span>
                 </div>
                 <div className="part-footer">
                   <div className="part-price">${part.price.toFixed(2)}</div>
@@ -169,7 +179,7 @@ function PartsListing() {
                     disabled={part.quantity === 0}
                     onClick={() => handleAddToCart(part)}
                   >
-                    {part.quantity === 0 ? 'Out of Stock' : '🛒 Add to Cart'}
+                    {part.quantity === 0 ? 'Out of Stock' : 'Add to Cart'}
                   </button>
                 </div>
               </div>
@@ -177,6 +187,8 @@ function PartsListing() {
           })}
         </div>
       )}
+
+      <ToastContainer toasts={toasts} />
     </div>
   );
 }
@@ -186,21 +198,29 @@ function AppContent() {
 
   return (
     <div className="app">
-      {/* Header */}
       <header className="header">
         <div className="header-content">
-          <Link to="/" className="logo">🚢 Longitude Marine</Link>
+          <Link to="/" className="logo">
+            Longitude <span className="logo-accent">Marine</span>
+          </Link>
           <nav className="header-nav">
-            <a href="tel:+15866018677">📞 (586) 601-8677</a>
-            <a href="mailto:info@longitudemarine.com">✉️ Email</a>
+            <a href="tel:+15866018677">(586) 601-8677</a>
+            <a href="mailto:info@longitudemarine.com">Email Us</a>
             <Link to="/cart" className="cart-link">
-              🛒 Cart ({getCartCount()})
+              Cart ({getCartCount()})
             </Link>
           </nav>
         </div>
       </header>
 
-      {/* Routes */}
+      <div className="info-strip">
+        <div className="info-strip-inner">
+          <span><span className="info-dot"></span>Saint Clair Shores, MI</span>
+          <span><span className="info-dot"></span>1,900+ Marine Parts In Stock</span>
+          <span><span className="info-dot"></span>Yanmar · Mercury · Mercruiser · More</span>
+        </div>
+      </div>
+
       <Routes>
         <Route path="/" element={<PartsListing />} />
         <Route path="/cart" element={<Cart />} />
@@ -218,12 +238,11 @@ function App() {
       <CartProvider>
         <AdminProvider>
           <Routes>
-            {/* Admin routes - no customer header */}
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
               <Route index element={<AdminInventory />} />
+              <Route path="orders" element={<AdminOrders />} />
             </Route>
-            {/* Customer routes - with customer header */}
             <Route path="/*" element={<AppContent />} />
           </Routes>
         </AdminProvider>

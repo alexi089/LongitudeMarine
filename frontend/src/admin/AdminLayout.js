@@ -18,6 +18,7 @@ export default function AdminLayout() {
           <Link to="/admin" className="admin-logo">Longitude Marine Admin</Link>
           <nav className="admin-nav">
             <Link to="/admin">Inventory</Link>
+            <Link to="/admin/orders">Orders</Link>
             <a href="/" target="_blank" rel="noopener noreferrer">View Store</a>
             <button onClick={handleLogout} className="admin-logout-btn">Logout</button>
           </nav>
