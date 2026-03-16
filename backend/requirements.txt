@@ -1,6 +1,6 @@
-fastapi==0.109.0
+fastapi==0.115.0
 uvicorn==0.27.0
-pydantic==2.5.3
+pydantic==2.10.6
 python-multipart==0.0.6
 stripe>=14.0.0
 python-dotenv>=1.0.0
