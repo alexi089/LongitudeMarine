@@ -1,0 +1,155 @@
+.confirmation-container {
+  max-width: 700px;
+  margin: 40px auto;
+  padding: 20px;
+}
+
+.confirmation-card {
+  background: white;
+  border-radius: 12px;
+  padding: 40px;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+.success-icon {
+  width: 80px;
+  height: 80px;
+  background: #28a745;
+  color: white;
+  font-size: 50px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+  font-weight: bold;
+}
+
+.confirmation-card h1 {
+  color: #003366;
+  margin: 0 0 10px 0;
+  font-size: 2em;
+}
+
+.success-message {
+  color: #666;
+  font-size: 1.2em;
+  margin-bottom: 30px;
+}
+
+.order-details {
+  background: #f9f9f9;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 30px;
+  text-align: left;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.detail-row:last-child {
+  border-bottom: none;
+}
+
+.detail-row .label {
+  color: #666;
+  font-weight: 600;
+}
+
+.detail-row .value {
+  color: #333;
+  font-weight: 500;
+  text-align: right;
+  word-break: break-all;
+}
+
+.detail-row .value.amount {
+  color: #003366;
+  font-size: 1.3em;
+  font-weight: 700;
+}
+
+.status-success {
+  color: #28a745 !important;
+  font-weight: 700 !important;
+}
+
+.confirmation-message {
+  text-align: left;
+  margin-bottom: 30px;
+}
+
+.confirmation-message h3 {
+  color: #003366;
+  margin-bottom: 15px;
+}
+
+.confirmation-message ul {
+  list-style-position: inside;
+  color: #666;
+  line-height: 1.8;
+}
+
+.confirmation-message li {
+  margin-bottom: 8px;
+}
+
+.confirmation-actions {
+  margin-top: 30px;
+}
+
+.btn-primary {
+  background: #003366;
+  color: white;
+  border: none;
+  padding: 14px 32px;
+  border-radius: 6px;
+  font-size: 1.1em;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.btn-primary:hover {
+  background: #004488;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,51,102,0.3);
+}
+
+.confirmation-error {
+  background: white;
+  padding: 40px;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.confirmation-error h2 {
+  color: #c00;
+  margin-bottom: 15px;
+}
+
+.confirmation-error p {
+  color: #666;
+  margin-bottom: 25px;
+}
+
+@media (max-width: 768px) {
+  .confirmation-card {
+    padding: 30px 20px;
+  }
+
+  .detail-row {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .detail-row .value {
+    text-align: left;
+  }
+}
