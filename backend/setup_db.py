@@ -1,61 +1,38 @@
 #!/usr/bin/env python3
 """
 Database setup and seeding script
-Loads parts from CSV into SQLite database
+Loads parts from CSV into PostgreSQL database
 """
 
-import sqlite3
+import psycopg2
+import psycopg2.extras
 import csv
 import os
 from pathlib import Path
+from dotenv import load_dotenv
 
-# Paths
-DB_PATH = Path(__file__).parent / "longitude_marine.db"
+load_dotenv()
+
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://localhost/longitude_marine")
 CSV_PATH = Path.home() / "Desktop/Longitude Marine/LONGITUDE MARINE INC_Product_Service List.csv"
 
+SCHEMA_PATH = Path(__file__).parent.parent / "database/schema.sql"
+
+
+def get_conn():
+    return psycopg2.connect(DATABASE_URL)
+
+
 def create_database():
-    """Create database and tables"""
-    conn = sqlite3.connect(DB_PATH)
+    """Create tables and seed reference data using schema.sql"""
+    conn = get_conn()
     cursor = conn.cursor()
-    
-    # Create tables
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS brands (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL UNIQUE,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS parts (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            sku TEXT UNIQUE,
-            name TEXT NOT NULL,
-            description TEXT,
-            brand_id INTEGER,
-            price REAL NOT NULL,
-            cost REAL,
-            quantity INTEGER DEFAULT 0,
-            is_active BOOLEAN DEFAULT TRUE,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (brand_id) REFERENCES brands(id)
-        )
-    """)
-    
-    # Create indexes
-    cursor.execute("CREATE INDEX IF NOT EXISTS idx_parts_sku ON parts(sku)")
-    cursor.execute("CREATE INDEX IF NOT EXISTS idx_parts_brand ON parts(brand_id)")
-    cursor.execute("CREATE INDEX IF NOT EXISTS idx_parts_active ON parts(is_active)")
-    
-    # Seed brands
-    brands = ['Yanmar', 'Westerbeke', 'Kohler', 'Volvo Penta', 'Cummins/Onan', 'Racor', 'Universal', 'Perkins', 'Other']
-    for brand in brands:
-        cursor.execute("INSERT OR IGNORE INTO brands (name) VALUES (?)", (brand,))
-    
+    with open(SCHEMA_PATH, "r") as f:
+        cursor.execute(f.read())
     conn.commit()
-    return conn
+    conn.close()
+    print("✅ Schema applied")
+
 
 def extract_brand(description):
     """Extract brand from description"""
@@ -76,26 +53,26 @@ def extract_brand(description):
         return 'Perkins'
     return 'Other'
 
-def load_parts_from_csv(conn):
-    """Load parts from CSV file"""
+
+def load_parts_from_csv():
+    """Load parts from CSV file into PostgreSQL"""
+    conn = get_conn()
     cursor = conn.cursor()
-    
-    # Get brand IDs
+
     cursor.execute("SELECT id, name FROM brands")
     brand_map = {name: id for id, name in cursor.fetchall()}
-    
+
     parts_loaded = 0
-    
+
     with open(CSV_PATH, 'r', encoding='latin-1') as f:
         reader = csv.reader(f)
-        # Skip headers
         for _ in range(4):
             next(reader)
-        
+
         for row in reader:
             if len(row) < 4:
                 continue
-            
+
             try:
                 name = row[0].strip()
                 description = row[2].strip().replace('"', '')
@@ -103,67 +80,59 @@ def load_parts_from_csv(conn):
                 cost = float(row[4].replace(',', '')) if len(row) > 4 and row[4] else None
                 quantity = int(float(row[5].replace(',', ''))) if len(row) > 5 and row[5] else 0
                 sku = row[6].strip() if len(row) > 6 else None
-                
-                # Extract brand
+
                 brand_name = extract_brand(description)
                 brand_id = brand_map.get(brand_name)
-                
-                # Only insert valid parts
+
                 if description and price > 0:
                     cursor.execute("""
                         INSERT INTO parts (sku, name, description, brand_id, price, cost, quantity)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)
+                        ON CONFLICT (sku) DO NOTHING
                     """, (sku, name, description, brand_id, price, cost, max(0, quantity)))
                     parts_loaded += 1
-            
+
             except Exception as e:
                 print(f"Error processing row: {e}")
                 continue
-    
+
     conn.commit()
+    conn.close()
     return parts_loaded
 
+
 def main():
-    print("🚢 Longitude Marine - Database Setup")
+    print("🚢 Longitude Marine - Database Setup (PostgreSQL)")
     print("=" * 50)
-    
-    # Check if CSV exists
+
     if not CSV_PATH.exists():
         print(f"❌ CSV file not found: {CSV_PATH}")
         return
-    
-    # Remove existing DB to start fresh
-    if DB_PATH.exists():
-        os.remove(DB_PATH)
-        print(f"🗑️  Removed existing database")
-    
-    # Create database
-    print(f"📊 Creating database: {DB_PATH}")
-    conn = create_database()
-    
-    # Load parts
+
+    print(f"📊 Applying schema...")
+    create_database()
+
     print(f"📦 Loading parts from CSV...")
-    parts_count = load_parts_from_csv(conn)
-    
+    load_parts_from_csv()
+
     # Stats
+    conn = get_conn()
     cursor = conn.cursor()
     cursor.execute("SELECT COUNT(*) FROM parts")
     total_parts = cursor.fetchone()[0]
-    
     cursor.execute("SELECT COUNT(*) FROM parts WHERE quantity > 0")
     in_stock = cursor.fetchone()[0]
-    
     cursor.execute("SELECT COUNT(DISTINCT brand_id) FROM parts")
     brands_count = cursor.fetchone()[0]
-    
     conn.close()
-    
+
     print("=" * 50)
     print(f"✅ Database setup complete!")
     print(f"   Total parts: {total_parts}")
     print(f"   In stock: {in_stock}")
     print(f"   Brands: {brands_count}")
-    print(f"   Database: {DB_PATH}")
+    print(f"   Database: {DATABASE_URL}")
+
 
 if __name__ == "__main__":
     main()

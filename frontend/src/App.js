@@ -1,6 +1,11 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import { CartProvider, useCart } from './CartContext';
+import { AdminProvider } from './admin/AdminContext';
+import AdminRoute from './admin/AdminRoute';
+import AdminLayout from './admin/AdminLayout';
+import AdminLogin from './admin/AdminLogin';
+import AdminInventory from './admin/AdminInventory';
 import Cart from './Cart';
 import Checkout from './Checkout';
 import OrderConfirmation from './OrderConfirmation';
@@ -201,6 +206,7 @@ function AppContent() {
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/order-confirmation" element={<OrderConfirmation />} />
+        <Route path="*" element={<PartsListing />} />
       </Routes>
     </div>
   );
@@ -210,7 +216,17 @@ function App() {
   return (
     <Router>
       <CartProvider>
-        <AppContent />
+        <AdminProvider>
+          <Routes>
+            {/* Admin routes - no customer header */}
+            <Route path="/admin/login" element={<AdminLogin />} />
+            <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
+              <Route index element={<AdminInventory />} />
+            </Route>
+            {/* Customer routes - with customer header */}
+            <Route path="/*" element={<AppContent />} />
+          </Routes>
+        </AdminProvider>
       </CartProvider>
     </Router>
   );

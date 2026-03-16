@@ -8,8 +8,8 @@ from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional
-import sqlite3
-from pathlib import Path
+import psycopg2
+import psycopg2.extras
 import stripe
 import os
 from dotenv import load_dotenv
@@ -17,8 +17,8 @@ from dotenv import load_dotenv
 # Load environment variables
 load_dotenv()
 
-# Database path
-DB_PATH = Path(__file__).parent / "longitude_marine.db"
+# Database URL
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://localhost/longitude_marine")
 
 # Stripe configuration
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
@@ -29,6 +29,10 @@ app = FastAPI(
     description="Marine diesel parts catalog API",
     version="1.0.0"
 )
+
+# Admin routes
+from admin_routes import router as admin_router
+app.include_router(admin_router)
 
 # CORS middleware (allow React frontend)
 app.add_middleware(
@@ -85,8 +89,8 @@ class CheckoutRequest(BaseModel):
 
 def get_db():
     """Get database connection"""
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
+    conn = psycopg2.connect(DATABASE_URL)
+    conn.cursor_factory = psycopg2.extras.RealDictCursor
     return conn
 
 # ============================================
@@ -128,33 +132,33 @@ def get_parts(
     cursor = conn.cursor()
     
     # Build query
-    where_clauses = ["is_active = 1"]
+    where_clauses = ["is_active = TRUE"]
     params = []
-    
+
     if brand_id:
-        where_clauses.append("brand_id = ?")
+        where_clauses.append("brand_id = %s")
         params.append(brand_id)
-    
+
     if in_stock:
         where_clauses.append("quantity > 0")
-    
+
     where_sql = " AND ".join(where_clauses)
-    
+
     # Get total count
     cursor.execute(f"SELECT COUNT(*) as count FROM parts WHERE {where_sql}", params)
     total = cursor.fetchone()["count"]
-    
+
     # Get paginated results
     offset = (page - 1) * page_size
     query = f"""
-        SELECT 
+        SELECT
             p.id, p.sku, p.name, p.description, p.price, p.quantity, p.is_active,
             b.name as brand_name
         FROM parts p
         LEFT JOIN brands b ON p.brand_id = b.id
         WHERE {where_sql}
         ORDER BY p.id
-        LIMIT ? OFFSET ?
+        LIMIT %s OFFSET %s
     """
     params.extend([page_size, offset])
     cursor.execute(query, params)
@@ -194,33 +198,33 @@ def search_parts(
     
     # Build search query
     where_clauses = [
-        "is_active = 1",
-        "(p.name LIKE ? OR p.description LIKE ? OR p.sku LIKE ?)"
+        "is_active = TRUE",
+        "(p.name ILIKE %s OR p.description ILIKE %s OR p.sku ILIKE %s)"
     ]
     search_term = f"%{q}%"
     params = [search_term, search_term, search_term]
-    
+
     if brand_id:
-        where_clauses.append("brand_id = ?")
+        where_clauses.append("brand_id = %s")
         params.append(brand_id)
-    
+
     where_sql = " AND ".join(where_clauses)
-    
+
     # Get total count
     cursor.execute(f"SELECT COUNT(*) as count FROM parts p WHERE {where_sql}", params)
     total = cursor.fetchone()["count"]
-    
+
     # Get results
     offset = (page - 1) * page_size
     query = f"""
-        SELECT 
+        SELECT
             p.id, p.sku, p.name, p.description, p.price, p.quantity, p.is_active,
             b.name as brand_name
         FROM parts p
         LEFT JOIN brands b ON p.brand_id = b.id
         WHERE {where_sql}
         ORDER BY p.id
-        LIMIT ? OFFSET ?
+        LIMIT %s OFFSET %s
     """
     params.extend([page_size, offset])
     cursor.execute(query, params)
@@ -260,7 +264,7 @@ def get_part(part_id: int):
             b.name as brand_name
         FROM parts p
         LEFT JOIN brands b ON p.brand_id = b.id
-        WHERE p.id = ?
+        WHERE p.id = %s
     """
     cursor.execute(query, (part_id,))
     row = cursor.fetchone()
@@ -292,12 +296,12 @@ def get_stats():
     conn = get_db()
     cursor = conn.cursor()
     
-    cursor.execute("SELECT COUNT(*) as total FROM parts WHERE is_active = 1")
+    cursor.execute("SELECT COUNT(*) as total FROM parts WHERE is_active = TRUE")
     total_parts = cursor.fetchone()["total"]
-    
-    cursor.execute("SELECT COUNT(*) as in_stock FROM parts WHERE is_active = 1 AND quantity > 0")
+
+    cursor.execute("SELECT COUNT(*) as in_stock FROM parts WHERE is_active = TRUE AND quantity > 0")
     in_stock = cursor.fetchone()["in_stock"]
-    
+
     cursor.execute("SELECT COUNT(*) as brands FROM brands")
     brands_count = cursor.fetchone()["brands"]
     
@@ -335,7 +339,7 @@ async def create_payment_intent(checkout_request: CheckoutRequest):
         
         for item in checkout_request.items:
             cursor.execute(
-                "SELECT quantity FROM parts WHERE sku = ?",
+                "SELECT quantity FROM parts WHERE sku = %s",
                 (item.part_number,)
             )
             row = cursor.fetchone()
