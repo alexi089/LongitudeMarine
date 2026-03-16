@@ -15,11 +15,13 @@ export default function AdminLayout() {
     <div className="admin-app">
       <header className="admin-header">
         <div className="admin-header-content">
-          <Link to="/admin" className="admin-logo">Longitude Marine Admin</Link>
+          <Link to="/admin" className="admin-logo">
+            Longitude <span className="admin-logo-accent">Marine</span>
+          </Link>
           <nav className="admin-nav">
             <Link to="/admin">Inventory</Link>
             <Link to="/admin/orders">Orders</Link>
-            <a href="/" target="_blank" rel="noopener noreferrer">View Store</a>
+            <a href="/" target="_blank" rel="noopener noreferrer" className="admin-nav-store">↗ Store</a>
             <button onClick={handleLogout} className="admin-logout-btn">Logout</button>
           </nav>
         </div>

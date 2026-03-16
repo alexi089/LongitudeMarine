@@ -133,6 +133,59 @@
 }
 
 /* ============================================
+   LIVE STATS BAR
+   ============================================ */
+
+.stats-bar {
+  display: flex;
+  align-items: center;
+  background: var(--white);
+  border: 1px solid var(--mist);
+  border-radius: var(--radius-lg);
+  padding: 20px 32px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow);
+  gap: 0;
+}
+
+.stat-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-number {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--navy);
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.stat-divider {
+  width: 1px;
+  height: 40px;
+  background: var(--mist);
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .stats-bar { padding: 16px 20px; }
+  .stat-number { font-size: 1.6rem; }
+}
+
+/* ============================================
    CONTROLS BAR
    ============================================ */
 

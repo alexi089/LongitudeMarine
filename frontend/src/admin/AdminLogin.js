@@ -32,8 +32,8 @@ export default function AdminLogin() {
   return (
     <div className="login-page">
       <div className="login-card">
-        <h1 className="login-title">Longitude Marine</h1>
-        <p className="login-subtitle">Admin Portal</p>
+        <div className="login-wordmark">Longitude <span>Marine</span></div>
+        <p className="login-title">Admin Portal</p>
         <form onSubmit={handleSubmit} className="login-form">
           <div className="login-field">
             <label htmlFor="password">Password</label>

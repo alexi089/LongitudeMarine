@@ -14,6 +14,25 @@ import './App.css';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
 
+function useCountUp(target, duration = 1400) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!target) return;
+    let frame = 0;
+    const totalFrames = Math.round(duration / 16);
+    const timer = setInterval(() => {
+      frame++;
+      const progress = frame / totalFrames;
+      // ease-out curve
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setCount(Math.round(eased * target));
+      if (frame >= totalFrames) { setCount(target); clearInterval(timer); }
+    }, 16);
+    return () => clearInterval(timer);
+  }, [target, duration]);
+  return count;
+}
+
 function ToastContainer({ toasts }) {
   return (
     <div className="toast-container">
@@ -33,6 +52,10 @@ function PartsListing() {
   const [stats, setStats] = useState(null);
   const [toasts, setToasts] = useState([]);
   const { addToCart } = useCart();
+
+  const totalCount   = useCountUp(stats?.total_parts);
+  const inStockCount = useCountUp(stats?.in_stock);
+  const brandsCount  = useCountUp(stats?.brands);
 
   // Fetch brands
   useEffect(() => {
@@ -107,12 +130,26 @@ function PartsListing() {
     <div className="container">
       <div className="page-header">
         <h2 className="page-title">Parts Catalog</h2>
-        {stats && (
-          <p className="page-subtitle">
-            {stats.total_parts.toLocaleString()} parts &middot; {stats.in_stock.toLocaleString()} in stock &middot; {stats.brands} brands
-          </p>
-        )}
       </div>
+
+      {stats && (
+        <div className="stats-bar">
+          <div className="stat-item">
+            <span className="stat-number">{totalCount.toLocaleString()}</span>
+            <span className="stat-label">Total Parts</span>
+          </div>
+          <div className="stat-divider" />
+          <div className="stat-item">
+            <span className="stat-number">{inStockCount.toLocaleString()}</span>
+            <span className="stat-label">In Stock</span>
+          </div>
+          <div className="stat-divider" />
+          <div className="stat-item">
+            <span className="stat-number">{brandsCount}</span>
+            <span className="stat-label">Brands</span>
+          </div>
+        </div>
+      )}
 
       {/* Controls */}
       <div className="controls">

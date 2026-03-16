@@ -11,31 +11,39 @@
 }
 
 .orders-title {
-  font-size: 1.6rem;
+  font-family: var(--font-display);
+  font-size: 1.8rem;
   font-weight: 700;
-  color: #000;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--navy);
   margin: 0 0 4px 0;
+  line-height: 1;
 }
 
 .orders-subtitle {
-  color: #666;
-  font-size: 0.9rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
   margin: 0;
 }
 
+/* Table card */
 .table-card {
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  background: var(--white);
+  border: 1px solid var(--mist);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
   overflow: hidden;
 }
 
 .table-loading {
-  padding: 48px;
+  padding: 56px;
   text-align: center;
-  color: #666;
+  color: var(--text-muted);
+  font-size: 0.9rem;
 }
 
+/* Orders table */
 .orders-table {
   width: 100%;
   border-collapse: collapse;
@@ -43,104 +51,110 @@
 }
 
 .orders-table th {
-  background: #f8f9fa;
-  padding: 12px 16px;
+  background: var(--off-white);
+  padding: 11px 16px;
   text-align: left;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #555;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-bottom: 1px solid #e9ecef;
+  letter-spacing: 0.07em;
+  border-bottom: 1px solid var(--mist);
 }
 
 .orders-table td {
-  padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
-  color: #212529;
+  padding: 11px 16px;
+  border-bottom: 1px solid #f4f6fb;
+  color: var(--text);
   vertical-align: middle;
 }
 
-.orders-table tr:last-child td {
-  border-bottom: none;
-}
-
-.orders-table tr:hover td {
-  background: #fafafa;
-}
+.orders-table tr:last-child td { border-bottom: none; }
+.orders-table tr:hover td { background: #fafcff; }
 
 .row-expanded td {
-  background: #f8f9fa !important;
+  background: var(--off-white) !important;
   border-bottom: none;
 }
 
 .row-detail td {
   padding: 0;
-  background: #f8f9fa;
-  border-bottom: 1px solid #e9ecef;
+  background: var(--off-white);
+  border-bottom: 1px solid var(--mist);
 }
 
-.order-detail {
-  padding: 16px 24px;
-}
+.order-detail { padding: 16px 24px; }
 
 .td-id {
   font-weight: 700;
-  color: #000;
+  color: var(--navy);
+  font-size: 0.88rem;
 }
 
 .td-date {
   white-space: nowrap;
-  color: #555;
+  color: var(--text-muted);
+  font-size: 0.85rem;
 }
 
 .td-email {
-  color: #555;
+  color: var(--text-muted);
   font-size: 0.82rem;
 }
 
 .td-amount {
-  font-weight: 600;
+  font-weight: 700;
+  color: var(--navy);
+  font-family: var(--font-display);
+  font-size: 1rem;
 }
 
 .td-sku {
-  font-family: monospace;
-  font-size: 0.8rem;
-  color: #555;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-faint);
 }
 
+/* Status select */
 .status-select {
-  padding: 4px 8px;
-  border-radius: 6px;
-  border: 1px solid #ddd;
-  font-size: 0.82rem;
-  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1.5px solid transparent;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   cursor: pointer;
   outline: none;
+  font-family: var(--font-body);
 }
 
-.status-select.status-paid { background: #d4edda; color: #155724; border-color: #c3e6cb; }
-.status-select.status-shipped { background: #cce5ff; color: #004085; border-color: #b8daff; }
-.status-select.status-completed { background: #e2e3e5; color: #383d41; border-color: #d6d8db; }
-.status-select.status-cancelled { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+.status-select.status-paid      { background: var(--success-bg);  color: var(--success-text); border-color: #b8e0ca; }
+.status-select.status-shipped   { background: #dbeeff;             color: #003f7a;             border-color: #b0d4f5; }
+.status-select.status-completed { background: var(--mist);         color: var(--text-muted);  border-color: #c8d6e8; }
+.status-select.status-cancelled { background: var(--danger-bg);    color: var(--danger-text); border-color: #f0b8b8; }
 
+/* Expand button */
 .btn-expand {
-  background: #fff;
-  border: 1px solid #ddd;
-  color: #333;
+  background: var(--white);
+  border: 1.5px solid var(--mist);
+  color: var(--text-muted);
   padding: 5px 12px;
   border-radius: 6px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s;
+  font-family: var(--font-body);
+  transition: all var(--transition);
 }
 
 .btn-expand:hover {
-  border-color: #000;
-  color: #000;
+  border-color: var(--navy);
+  color: var(--navy);
 }
 
+/* Items sub-table */
 .items-table {
   width: 100%;
   border-collapse: collapse;
@@ -149,33 +163,38 @@
 }
 
 .items-table th {
-  background: #eee;
+  background: var(--mist);
   padding: 8px 12px;
   text-align: left;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #555;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
   text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .items-table td {
   padding: 8px 12px;
-  border-bottom: 1px solid #e9ecef;
+  border-bottom: 1px solid var(--mist);
+  color: var(--text);
 }
 
 .detail-pi {
-  font-size: 0.78rem;
-  color: #888;
-  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-faint);
+  margin: 4px 0 0;
 }
 
 .detail-pi code {
-  font-family: monospace;
-  background: #eee;
-  padding: 2px 6px;
+  font-family: var(--font-mono);
+  background: var(--mist);
+  padding: 2px 7px;
   border-radius: 4px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
 }
 
+/* Pagination */
 .pagination {
   display: flex;
   align-items: center;
@@ -184,19 +203,29 @@
 }
 
 .page-btn {
-  background: #fff;
-  border: 1px solid #ddd;
-  padding: 8px 16px;
-  border-radius: 8px;
-  font-size: 0.875rem;
+  background: var(--white);
+  border: 1.5px solid var(--mist);
+  color: var(--text-muted);
+  padding: 8px 18px;
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  font-family: var(--font-body);
+  transition: all var(--transition);
 }
 
-.page-btn:hover:not(:disabled) { border-color: #000; color: #000; }
-.page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.page-btn:hover:not(:disabled) {
+  border-color: var(--navy);
+  color: var(--navy);
+}
+
+.page-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
 
 .page-info {
-  color: #555;
-  font-size: 0.875rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
 }

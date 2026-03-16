@@ -1,75 +1,98 @@
 .admin-app {
   min-height: 100vh;
-  background: #f0f2f5;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--off-white);
 }
 
+/* Header */
 .admin-header {
-  background: #000;
-  color: #fff;
-  padding: 0 24px;
-  height: 56px;
-  display: flex;
-  align-items: center;
+  background: var(--navy);
+  border-bottom: 2px solid var(--amber);
   position: sticky;
   top: 0;
-  z-index: 100;
+  z-index: 200;
 }
 
 .admin-header-content {
-  max-width: 1400px;
+  max-width: 1440px;
   width: 100%;
   margin: 0 auto;
+  padding: 0 28px;
+  height: 56px;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
 .admin-logo {
-  color: #fff;
-  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 17px;
   font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--white);
+  text-decoration: none;
 }
+
+.admin-logo-accent { color: var(--amber); }
 
 .admin-nav {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 4px;
 }
 
 .admin-nav a {
-  color: #ccc;
+  color: rgba(255,255,255,0.6);
   text-decoration: none;
-  font-size: 0.9rem;
-  transition: color 0.2s;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  padding: 6px 12px;
+  border-radius: 6px;
+  transition: color var(--transition), background var(--transition);
 }
 
 .admin-nav a:hover {
-  color: #fff;
+  color: var(--white);
+  background: rgba(255,255,255,0.07);
+}
+
+.admin-nav-store {
+  color: rgba(200,146,42,0.85) !important;
+  border: 1px solid rgba(200,146,42,0.3);
+  margin-left: 8px;
+}
+
+.admin-nav-store:hover {
+  color: var(--amber) !important;
+  background: rgba(200,146,42,0.08) !important;
+  border-color: rgba(200,146,42,0.6) !important;
 }
 
 .admin-logout-btn {
   background: transparent;
-  border: 1px solid #555;
-  color: #ccc;
+  border: 1px solid rgba(255,255,255,0.2);
+  color: rgba(255,255,255,0.55);
   padding: 6px 14px;
   border-radius: 6px;
   cursor: pointer;
-  font-size: 0.85rem;
-  transition: all 0.2s;
+  font-size: 0.82rem;
+  font-weight: 500;
+  font-family: var(--font-body);
+  margin-left: 8px;
+  transition: all var(--transition);
 }
 
 .admin-logout-btn:hover {
-  border-color: #fff;
-  color: #fff;
+  border-color: rgba(255,255,255,0.5);
+  color: var(--white);
 }
 
+/* Main content */
 .admin-main {
-  max-width: 1400px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 32px 24px;
+  padding: 32px 28px;
 }
 
 .admin-loading {
@@ -77,6 +100,6 @@
   align-items: center;
   justify-content: center;
   height: 100vh;
-  font-size: 1rem;
-  color: #666;
+  font-size: 0.9rem;
+  color: var(--text-muted);
 }
