@@ -18,9 +18,8 @@ export default function AdminInventory() {
   const [modalPart, setModalPart] = useState(undefined); // undefined=closed, null=create, obj=edit
   const [togglingId, setTogglingId] = useState(null);
 
-  const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-
   const fetchParts = useCallback(async () => {
+    const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
     setLoading(true);
     const params = new URLSearchParams({ page, page_size: PAGE_SIZE });
     if (search) params.append('search', search);
@@ -40,6 +39,7 @@ export default function AdminInventory() {
   useEffect(() => { fetchParts(); }, [fetchParts]);
 
   useEffect(() => {
+    const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
     fetch(`${API}/api/admin/brands`, { headers: authHeaders })
       .then(r => r.json())
       .then(setBrands)
@@ -50,6 +50,7 @@ export default function AdminInventory() {
   useEffect(() => { setPage(1); }, [search, brandFilter]);
 
   async function handleSave(formData) {
+    const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
     const isEdit = modalPart && modalPart.id;
     const url = isEdit ? `${API}/api/admin/parts/${modalPart.id}` : `${API}/api/admin/parts`;
     const method = isEdit ? 'PUT' : 'POST';
@@ -65,6 +66,7 @@ export default function AdminInventory() {
   }
 
   async function handleToggle(part) {
+    const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
     setTogglingId(part.id);
     try {
       const res = await fetch(`${API}/api/admin/parts/${part.id}/toggle`, {

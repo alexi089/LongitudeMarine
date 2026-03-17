@@ -15,9 +15,8 @@ export default function AdminOrders() {
   const [orderDetail, setOrderDetail] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
 
-  const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-
   const fetchOrders = useCallback(async () => {
+    const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
     setLoading(true);
     try {
       const res = await fetch(`${API}/api/admin/orders?page=${page}&page_size=${PAGE_SIZE}`, {
@@ -42,6 +41,7 @@ export default function AdminOrders() {
       return;
     }
     setExpandedOrder(order.id);
+    const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
     try {
       const res = await fetch(`${API}/api/admin/orders/${order.id}`, { headers: authHeaders });
       const data = await res.json();
@@ -52,6 +52,7 @@ export default function AdminOrders() {
   }
 
   async function handleStatusChange(orderId, newStatus) {
+    const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
     setUpdatingId(orderId);
     try {
       await fetch(`${API}/api/admin/orders/${orderId}/status`, {
